@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 import LooperApp from "@/components/looper/LooperApp";
 import { LOOPER_URL } from "@/lib/site";
 
+const TITLE = "attunr looper";
+const DESCRIPTION = "Record, loop and stack audio takes in your browser. Connect an audio interface, add effects, drums and a bass line.";
+
+/** The share preview (Reddit, X, Slack, Discord) takes its picture from opengraph-image.png and twitter-image.png beside this file. */
 export const metadata: Metadata = {
   metadataBase: new URL(LOOPER_URL),
-  title: "attunr looper",
-  description: "Record, loop and stack audio takes in your browser. Connect an audio interface, add effects, drums and a bass line.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "/", siteName: TITLE, title: TITLE, description: DESCRIPTION, locale: "en_AU" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export default function LooperPage() {

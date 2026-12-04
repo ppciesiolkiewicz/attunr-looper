@@ -87,8 +87,8 @@ function newProject() {
 }
 
 /**
- * Covers the page until the audio runs, so nothing half works: the Start screen before the first click or key press (browsers need
- * one), then a loader while the engine starts and waits for a remembered interface, then the error if it failed.
+ * Covers the page until the audio runs, so nothing half works: the Start screen until its button is pressed (browsers need
+ * a gesture), then a loader while the engine starts and waits for a remembered interface, then the error if it failed.
  */
 function StartupLoader({ engine, snap }: { engine: LooperEngine; snap: LooperSnapshot }) {
   const out = chooseDevice(snap.outputs, null);
@@ -226,19 +226,6 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
     void engine.refreshDevices().catch(() => undefined);
   }, [engine]);
 
-  // Start the audio engine on the first touch of the page (browsers need a gesture). This opens no microphone:
-  // a device input asks for permission only when the person adds or connects it.
-  // Capture phase: the Canvas board stops pointerdown from bubbling, and its first click must still start the engine.
-  useEffect(() => {
-    const go = () => void engine.enable();
-    window.addEventListener("pointerdown", go, { once: true, capture: true });
-    window.addEventListener("keydown", go, { once: true, capture: true });
-    return () => {
-      window.removeEventListener("pointerdown", go, { capture: true });
-      window.removeEventListener("keydown", go, { capture: true });
-    };
-  }, [engine]);
-
   // Ctrl/Cmd+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes. Ignored while typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -340,7 +327,7 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
               </ul>
             )}
             <div className="grid gap-5 sm:grid-cols-2">
-              <DeviceColumn icon="mic" title="Inputs" empty="None listed. Names appear once the browser allows the microphone." note={`Click the one your instrument is plugged into. The Guitar input listens on input 1 of the interface and the Vocal input on input 2; each input's channel can be changed in the mixer. More inputs come from the round + button.${snap.devices.some((d) => isComputerMic(d.label)) ? " The computer's mic starts muted so it does not pick up the speakers: press M on its input to use it." : ""}`} onPick={(id) => void engine.chooseInput(id)} items={snap.devices.map((d) => ({ id: d.id, label: d.label, muted: isComputerMic(d.label), used: snap.inputs.some((i) => i.kind === "device" && i.deviceId === d.id) ? "used by an input" : undefined }))} />
+              <DeviceColumn icon="mic" title="Inputs" empty="None listed. Names appear once the browser allows the microphone." note={`Click the one your instrument is plugged into. By default, Guitar listens on input 1 and Vocal on input 2.${snap.devices.some((d) => isComputerMic(d.label)) ? " The computer mic starts muted: press M to use it." : ""}`} onPick={(id) => void engine.chooseInput(id)} items={snap.devices.map((d) => ({ id: d.id, label: d.label, muted: isComputerMic(d.label), used: snap.inputs.some((i) => i.kind === "device" && i.deviceId === d.id) ? "used by an input" : undefined }))} />
               <DeviceColumn icon="volume-2" title="Outputs" empty="The system output." note={snap.canChooseOutput ? "Click one to play through it." : "This browser plays to the system output only."} onPick={snap.canChooseOutput ? (id) => void engine.setOutputDevice(id) : undefined} items={[...(snap.canChooseOutput ? [{ id: "", label: "System default" }] : []), ...snap.outputs.filter((o) => o.id || !snap.canChooseOutput)].map((o) => ({ id: o.id, label: o.label, used: o.id === snap.outputId ? "in use" : undefined }))} />
             </div>
             <div className="flex gap-2">

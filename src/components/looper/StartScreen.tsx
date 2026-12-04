@@ -18,7 +18,7 @@ const POINTS: { icon: IconName; title: string; text: string; tone: string }[] = 
 
 /**
  * What a person sees before the audio starts (browsers need a click or a key press first): how to get to a first loop, then the
- * button that starts it, then what the looper does and that nothing leaves the computer. Any click or key press starts it too.
+ * button that starts it, then what the looper does and that nothing leaves the computer. Only that button starts it.
  */
 export default function StartScreen({ onStart }: { onStart: () => void }) {
   return (
@@ -52,7 +52,6 @@ export default function StartScreen({ onStart }: { onStart: () => void }) {
             <Icon name="play" fill />
             Start the looper
           </button>
-          <p className="text-xs text-slate-400">or press any key</p>
         </div>
 
         <ul className="grid w-full gap-x-6 gap-y-3 border-t border-slate-800 pt-6 sm:grid-cols-3">
