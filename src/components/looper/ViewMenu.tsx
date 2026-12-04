@@ -12,7 +12,7 @@ export function toView(raw: unknown): View {
 }
 
 const VIEWS: { id: View; label: string; hint: string; icon: "rows-3" | "git-merge" }[] = [
-  { id: "fixed", label: "Fixed layout", hint: "Everything in its place", icon: "rows-3" },
+  { id: "fixed", label: "Stacked", hint: "Everything on one page, top to bottom", icon: "rows-3" },
   { id: "canvas", label: "Canvas", hint: "Drag widgets; connections drawn as wires", icon: "git-merge" },
 ];
 

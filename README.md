@@ -13,7 +13,7 @@ Everything happens on your computer: nothing is uploaded, and your setup is kept
 - **Sequencers**: step drum machines, a bass synth and a drone, all on the same beat grid as the loops.
 - **Metronome and tuner**: a count-in and click that never reach the recording, and a tuner widget on any input.
 - **Undo, history and macros**: every change is an action, so it can be undone, listed and recorded as a macro.
-- **Views**: Simple, Standard and Advanced show more controls as you need them, and a free canvas lays out the blocks however you like.
+- **Views**: Stacked puts everything on one page, top to bottom; Canvas lets you lay out the blocks however you like, with the connections drawn as wires.
 
 ## Running it
 
@@ -46,7 +46,7 @@ npm run build       # production build
 | `src/features/tuner/` | Pitch detection (autocorrelation and the CREPE model) and the tuner meter. |
 | `src/features/nam/` | Neural Amp Modeler DSP in an AudioWorklet (WASM kernels in `wasm/`). |
 | `src/features/widgets/` | The free canvas board. |
-| `src/features/guide/` | The Simple / Standard / Advanced views and the page tour. |
+| `src/features/guide/` | The page tour ("Show me around"). |
 | `src/components/ui/` | The design system. |
 | `spec/` | Behaviour specs for the looper, its actions and the patch routing. |
 

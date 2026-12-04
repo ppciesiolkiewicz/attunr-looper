@@ -15,6 +15,7 @@ import FloatingWindow from "../FloatingWindow";
 import { getAudioContext } from "@/features/sound";
 import { makePianoVoice } from "./pianoVoice";
 import LoopStage from "./LoopStage";
+import StartScreen from "./StartScreen";
 import FreeBoard from "./FreeBoard";
 import { inputsWidgetDefault, widgetDefaults } from "./widgets";
 import { Modal } from "../Modal";
@@ -25,12 +26,14 @@ import SequencerPanel from "./SequencerPanel";
 import Link from "next/link";
 import ThemeSwitcher from "../ThemeSwitcher";
 import Icon from "../Icon";
-import { btn as btnPlain, btnBase as btn, ibtn } from "@/components/controls";
+import { ibtn } from "@/components/controls";
 import PageHelp from "@/features/guide/PageHelp";
-import { Tier, useLevelAtLeast } from "@/features/guide/Tier";
 import { LOOPER_TOUR } from "@/features/guide/tours/looper";
 
-/** a small square icon button */
+/** A thin line between groups of buttons in the top bar. */
+function Divider() {
+  return <span aria-hidden className="mx-0.5 h-6 w-px bg-slate-700" />;
+}
 
 /** What the Looping header says: what exists when stopped, the take or the count-in while they run. The live bar number is drawn by the Timeline. */
 function headerLabel(snap: LooperSnapshot): string {
@@ -84,7 +87,7 @@ function newProject() {
 }
 
 /**
- * Covers the page until the audio runs, so nothing half works: a Start screen before the first click or key press (browsers need
+ * Covers the page until the audio runs, so nothing half works: the Start screen before the first click or key press (browsers need
  * one), then a loader while the engine starts and waits for a remembered interface, then the error if it failed.
  */
 function StartupLoader({ engine, snap }: { engine: LooperEngine; snap: LooperSnapshot }) {
@@ -92,16 +95,7 @@ function StartupLoader({ engine, snap }: { engine: LooperEngine; snap: LooperSna
   const start = () => {
     void engine.enable();
   };
-  if (snap.status === "idle") {
-    return (
-      <div className="fixed inset-0 z-[1500] grid place-items-center bg-slate-950 p-4">
-        <button type="button" className="flex items-center gap-3 rounded-2xl border border-sky-500 bg-sky-500/10 px-6 py-4 text-base text-sky-100 shadow-2xl hover:bg-sky-500/20" onClick={start}>
-          <Icon name="play" fill />
-          Start the looper
-        </button>
-      </div>
-    );
-  }
+  if (snap.status === "idle") return <StartScreen onStart={start} />;
   if (snap.status === "starting") {
     return (
       <div className="fixed inset-0 z-[1500] grid place-items-center bg-slate-950 p-4" role="status" aria-live="polite">
@@ -171,7 +165,7 @@ function DeviceColumn({ icon, title, items, empty, note, onPick }: { icon: "mic"
             </>
           );
           return (
-            <li key={d.id}>
+            <li key={d.id || "default"}>
               {onPick ? (
                 <button type="button" className={`${cls} hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400`} aria-pressed={!!d.used} onClick={() => onPick(d.id)} title={`${icon === "mic" ? "Play into" : "Play through"} ${deviceName(d.label)}`}>{body}</button>
               ) : (
@@ -204,12 +198,9 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
   const [historyOpen, setHistoryOpen] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const [macrosOpen, setMacrosOpen] = useState(false);
-  const [storedView, setView] = useStored<string>("musickit.looper.view", "canvas");
-  // Simple has no view menu and shows the fixed layout (the stage over a short mixer, no wires); the saved choice stays and returns at Standard
-  const standard = useLevelAtLeast("standard");
-  const advanced = useLevelAtLeast("advanced");
+  const [storedView, setView] = useStored<string>("musickit.looper.view", "fixed");
   // saved views from before Canvas ("widgets", "lines") open as the canvas
-  const view = standard ? toView(storedView) : "fixed";
+  const view = toView(storedView);
   const widgetMode = view === "canvas";
   // an older save only knew "widgets on or off"
   useEffect(() => {
@@ -276,11 +267,11 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
     </>
   );
   const looping = (fill: boolean) => (
-    <section className={`flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/40 p-1.5 ${fill ? "h-full overflow-hidden" : ""}`} aria-label="Looping" data-patch-id="looping" data-tour="looper-stage">
+    <section className={`flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/40 ${fill ? "h-full overflow-hidden p-1.5" : "p-3"}`} aria-label="Looping" data-patch-id="looping" data-tour="looper-stage">
       <div className="flex flex-wrap items-center gap-2">
         {loopControls}
       </div>
-      <LoopStage engine={engine} snap={snap} openSeqs={openSeqs} onToggleSeq={toggleSeq} fill={fill} pins={false} />
+      <LoopStage engine={engine} snap={snap} openSeqs={openSeqs} onToggleSeq={toggleSeq} fill={fill} pins={false} flow={!fill} />
     </section>
   );
 
@@ -289,27 +280,20 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
       {widgetMode && ready && <ConnectionLayer engine={engine} snap={snap} wrapper={pageRef} />}
       {ready && <AddFab engine={engine} snap={snap} wires={widgetMode} names={Object.fromEntries(EFFECT_KINDS.map((k) => [k, EFFECT_DEFS[k].name]))} onInput={() => setAddingInput(true)} />}
       {addingInput && <AddInputModal engine={engine} snap={snap} onClose={() => setAddingInput(false)} />}
-      <div className="pointer-events-none sticky top-0 z-[1100] flex flex-wrap items-start justify-between gap-2 px-1 py-1">
+      <div className="pointer-events-none sticky top-0 z-[1100] flex flex-wrap items-start justify-between gap-3 px-1 py-2">
         <div className="pointer-events-auto" data-tour="looper-metronome"><MetronomeBar engine={engine} snap={snap} ready={ready} /></div>
-        <div className="pointer-events-auto flex flex-wrap justify-end gap-1">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 rounded-xl border border-slate-700 bg-slate-900/95 p-1.5 shadow-lg backdrop-blur" role="toolbar" aria-label="Looper">
           {action}
-          <span className="self-center rounded-full border border-sky-400/40 bg-sky-400/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-sky-300">Beta</span>
-          <PageHelp pageId="looper" tour={LOOPER_TOUR} />
-          <Tier min="standard">
-            <button type="button" className={ibtn} onClick={() => setNewOpen(true)} title="New project" aria-label="New project"><Icon name="file-plus" /></button>
-          </Tier>
+          <span className="ml-1 rounded-full border border-sky-400/40 bg-sky-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300">Beta</span>
+          <span className="px-1.5"><PageHelp pageId="looper" tour={LOOPER_TOUR} /></span>
+          <Divider />
+          <button type="button" className={ibtn} onClick={() => setNewOpen(true)} title="New project" aria-label="New project"><Icon name="file-plus" /></button>
           <button type="button" className={ibtn} disabled={!canUndo} onClick={() => engine.history.undo()} title="Undo (Ctrl+Z)" aria-label="Undo"><Icon name="undo-2" /></button>
           <button type="button" className={ibtn} disabled={!canRedo} onClick={() => engine.history.redo()} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><Icon name="redo-2" /></button>
-          <Tier min="advanced">
-            <button type="button" className={`${ibtn} ${historyOpen ? "border-sky-500" : ""}`} aria-pressed={historyOpen} onClick={() => setHistoryOpen((v) => !v)} title="History" aria-label="History"><Icon name="history" /></button>
-          </Tier>
-          {/* a macro recording started at Advanced stays visible (and stoppable) below it */}
-          <Tier min="advanced" force={recording}>
-            <button type="button" className={`${ibtn} ${macrosOpen || recording ? "border-sky-500" : ""} ${recording ? "text-rose-300" : ""}`} aria-pressed={macrosOpen} onClick={() => setMacrosOpen((v) => !v)} title={recording ? "Macros (recording)" : "Macros"} aria-label="Macros"><Icon name={recording ? "circle-dot" : "zap"} /></button>
-          </Tier>
-          <Tier min="standard">
-            <span className="flex" data-tour="looper-view"><ViewMenu view={view} onChange={setView} btnClass={ibtn} /></span>
-          </Tier>
+          <button type="button" className={`${ibtn} ${historyOpen ? "border-sky-500" : ""}`} aria-pressed={historyOpen} onClick={() => setHistoryOpen((v) => !v)} title="History" aria-label="History"><Icon name="history" /></button>
+          <button type="button" className={`${ibtn} ${macrosOpen || recording ? "border-sky-500" : ""} ${recording ? "text-rose-300" : ""}`} aria-pressed={macrosOpen} onClick={() => setMacrosOpen((v) => !v)} title={recording ? "Macros (recording)" : "Macros"} aria-label="Macros"><Icon name={recording ? "circle-dot" : "zap"} /></button>
+          <Divider />
+          <span className="flex" data-tour="looper-view"><ViewMenu view={view} onChange={setView} btnClass={ibtn} /></span>
           <button type="button" className={ibtn} onClick={() => setSettingsOpen(true)} title="Settings" aria-label="Settings" data-tour="looper-settings"><Icon name="settings" /></button>
           <ThemeSwitcher />
           {exit && <Link href={exit.href} className={ibtn} title={exit.label} aria-label={exit.label}><Icon name="x" /></Link>}
@@ -319,17 +303,17 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
       {view === "canvas" ? (
         <FreeBoard engine={engine} snap={snap} controls={loopControls} openSeqs={openSeqs} onToggleSeq={toggleSeq} openPianos={openPianos} onTogglePiano={togglePiano} />
       ) : (
-        <div className="flex flex-col gap-2 px-1 pb-2">
+        <div className="flex flex-col gap-4 px-1 pb-24 pt-1">
           {looping(false)}
           {mixer(false)}
         </div>
       )}
-      {historyOpen && advanced && (
+      {historyOpen && (
         <FloatingWindow title="History" storageKey="musickit.looper.historyWindow" onClose={() => setHistoryOpen(false)}>
           <HistoryPanel engine={engine} />
         </FloatingWindow>
       )}
-      {macrosOpen && (advanced || recording) && (
+      {macrosOpen && (
         <FloatingWindow title="Macros" storageKey="musickit.looper.macrosWindow" onClose={() => setMacrosOpen(false)}>
           <MacroPanel engine={engine} />
         </FloatingWindow>
@@ -357,7 +341,7 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
             )}
             <div className="grid gap-5 sm:grid-cols-2">
               <DeviceColumn icon="mic" title="Inputs" empty="None listed. Names appear once the browser allows the microphone." note={`Click the one your instrument is plugged into: the main input uses it. More inputs come from the round + button.${snap.devices.some((d) => isComputerMic(d.label)) ? " The computer's mic starts muted so it does not pick up the speakers: press M on its input to use it." : ""}`} onPick={(id) => void engine.chooseInput(id)} items={snap.devices.map((d) => ({ id: d.id, label: d.label, muted: isComputerMic(d.label), used: snap.inputs.some((i) => i.kind === "device" && i.deviceId === d.id) ? "used by an input" : undefined }))} />
-              <DeviceColumn icon="volume-2" title="Outputs" empty="The system output." note={snap.canChooseOutput ? "Click one to play through it." : "This browser plays to the system output only."} onPick={snap.canChooseOutput ? (id) => void engine.setOutputDevice(id) : undefined} items={[...(snap.canChooseOutput ? [{ id: "", label: "System default" }] : []), ...snap.outputs].map((o) => ({ id: o.id, label: o.label, used: o.id === snap.outputId ? "in use" : undefined }))} />
+              <DeviceColumn icon="volume-2" title="Outputs" empty="The system output." note={snap.canChooseOutput ? "Click one to play through it." : "This browser plays to the system output only."} onPick={snap.canChooseOutput ? (id) => void engine.setOutputDevice(id) : undefined} items={[...(snap.canChooseOutput ? [{ id: "", label: "System default" }] : []), ...snap.outputs.filter((o) => o.id || !snap.canChooseOutput)].map((o) => ({ id: o.id, label: o.label, used: o.id === snap.outputId ? "in use" : undefined }))} />
             </div>
             <div className="flex gap-2">
               <button type="button" disabled={gearBusy} className="rounded-lg border border-sky-500 bg-sky-500/10 px-3 py-1.5 text-sm text-sky-100 hover:bg-sky-500/20 disabled:opacity-50" onClick={async () => { setGearBusy(true); try { await engine.connectGear(true); } finally { setGearBusy(false); } }}>{gearBusy ? "Looking…" : snap.gear.some((g) => g.kind === "input-idle") ? "Detect devices and connect inputs" : "Detect devices"}</button>
@@ -366,7 +350,7 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
           </div>
         </Modal>
       )}
-      {newOpen && standard && (
+      {newOpen && (
         <Modal title="New project" onClose={() => setNewOpen(false)}>
           <p className="text-sm text-slate-300">Start from an empty project: loops, groups, inputs, sequencers, pianos, effects, connections and effect widgets are cleared. Settings, macros and amp models are kept.</p>
           <div className="mt-3 flex gap-2">

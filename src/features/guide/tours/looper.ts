@@ -24,8 +24,7 @@ export const LOOPER_TOUR: TourStep[] = [
   },
   {
     target: "looper-view",
-    minLevel: "standard",
     title: "Two views",
-    text: "Canvas lets you drag the blocks around and shows the connections as wires. Fixed layout keeps everything in its place.",
+    text: "Canvas lets you drag the blocks around and shows the connections as wires. Stacked puts everything on one page, top to bottom.",
   },
 ];

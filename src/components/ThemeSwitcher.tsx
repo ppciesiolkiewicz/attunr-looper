@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Icon from "./Icon";
-import ViewSwitch from "@/features/guide/ViewSwitch";
 import { DEFAULT_STYLE, SEEN_KEY, STYLES, THEME_KEY, isStyle, readSaved, styleAfterIntroDismiss, styleById, toneOf, type StyleId } from "@/features/styles/styles";
 import { canFullscreen, enterFullscreen, exitFullscreen, isFullscreen, onFullscreenChange } from "@/lib/fullscreen";
 
@@ -133,7 +132,6 @@ export default function ThemeSwitcher({ className = "", autoOpen = false }: { cl
               );
             })}
           </div>
-          <ViewSwitch look="card" />
           {intro && (
             <button type="button" onClick={() => close(true)} className="mt-3 text-[13px] text-[#71717a] underline underline-offset-[3px] hover:text-[#18181b]">
               Not now

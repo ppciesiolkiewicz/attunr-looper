@@ -6,14 +6,27 @@ import MasterControls from "./MasterOutput";
 import type { LooperEngine, LooperSnapshot } from "@/lib/looper/engine";
 import { getMidiInputs, onMidiDevicesChanged, requestMidiAccess, setMidiInputFilter } from "@/features/sound/keyboard/midi";
 import { Slider, Modal, btn, Select } from "@/components/ui";
-import { useLevelAtLeast } from "@/features/guide/Tier";
-import ViewSwitch from "@/features/guide/ViewSwitch";
+import Icon, { type IconName } from "../Icon";
 const MIDI_KEY = "musickit.looper.midi";
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+/** Each section has its own colour, so the eye finds it again: a tinted card, a coloured icon chip and a coloured top edge. */
+const TONES = {
+  sky: { card: "border-sky-400/25 bg-sky-400/[0.06]", chip: "bg-sky-400/15 text-sky-300", edge: "bg-sky-400/70" },
+  emerald: { card: "border-emerald-400/25 bg-emerald-400/[0.06]", chip: "bg-emerald-400/15 text-emerald-300", edge: "bg-emerald-400/70" },
+  violet: { card: "border-violet-400/25 bg-violet-400/[0.06]", chip: "bg-violet-400/15 text-violet-300", edge: "bg-violet-400/70" },
+  amber: { card: "border-amber-400/25 bg-amber-400/[0.06]", chip: "bg-amber-400/15 text-amber-300", edge: "bg-amber-400/70" },
+  rose: { card: "border-rose-400/25 bg-rose-400/[0.06]", chip: "bg-rose-400/15 text-rose-300", edge: "bg-rose-400/70" },
+} as const;
+
+function Group({ title, icon, tone, wide = false, children }: { title: string; icon: IconName; tone: keyof typeof TONES; wide?: boolean; children: ReactNode }) {
+  const t = TONES[tone];
   return (
-    <section className="flex flex-col gap-2.5 rounded-xl border border-slate-800 bg-slate-900/50 p-3">
-      <h3 className="text-sm font-medium text-slate-100">{title}</h3>
+    <section className={`relative flex flex-col gap-3 overflow-hidden rounded-xl border p-4 ${t.card} ${wide ? "sm:col-span-2" : ""}`}>
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-0.5 ${t.edge}`} />
+      <h3 className="flex items-center gap-2.5 text-sm font-semibold text-slate-100">
+        <span className={`grid h-7 w-7 place-items-center rounded-lg ${t.chip}`}><Icon name={icon} size={15} /></span>
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -22,24 +35,21 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** Everything about where sound comes from: audio interface, piano, MIDI keyboard and timing. */
 export default function LooperSettings({ engine, snap, getLevel, onClose }: { engine: LooperEngine; snap: LooperSnapshot; getLevel: () => number; onClose: () => void }) {
   const ready = snap.status === "ready";
-  // Advanced: the latency fix, and the pair of output channels (in view while it is not the main pair)
-  const advanced = useLevelAtLeast("advanced");
   return (
-    <Modal title="Looper settings" onClose={onClose}>
-      <div className="flex flex-col gap-3">
-        {!ready && <p className="rounded-lg border border-dashed border-slate-700 p-2.5 text-xs text-slate-400">The audio engine is starting. Settings apply once it is running.</p>}
+    <Modal title={<span className="flex items-center gap-2"><Icon name="settings" size={16} className="text-sky-300" />Looper settings</span>} onClose={onClose} large>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {!ready && <p className="rounded-lg border border-dashed border-slate-700 p-2.5 text-xs text-slate-400 sm:col-span-2">The audio engine is starting. Settings apply once it is running.</p>}
 
-        <ViewSwitch look="row" />
-        <Group title="Inputs">
+        <Group title="Inputs" icon="mic" tone="sky">
           <p className="text-xs text-slate-400">Add, remove, mute and solo inputs, and choose the audio interface, in the mixer on the looper page. Each input has its own channel choice, gain and level.</p>
         </Group>
 
-        <Group title="Level">
+        <Group title="Level" icon="activity" tone="emerald">
           <LevelMeter getLevel={getLevel} />
           <p className="text-xs text-slate-500">Shows what is about to be recorded, from every source that is switched on.</p>
         </Group>
 
-        <Group title="Output (master bus)">
+        <Group title="Output (master bus)" icon="volume-2" tone="violet" wide>
           <div className="flex flex-wrap items-center gap-2">
             <MasterControls engine={engine} snap={snap} />
           </div>
@@ -52,10 +62,10 @@ export default function LooperSettings({ engine, snap, getLevel, onClose }: { en
               disabled={!snap.canChooseOutput || !ready}
               onChange={(id) => void engine.setOutputDevice(id)}
               aria-label="Audio output device"
-              options={[{ value: "", label: "System default" }, ...snap.outputs.map((o) => ({ value: o.id, label: o.label }))]}
+              options={[{ value: "", label: "System default" }, ...snap.outputs.filter((o) => o.id).map((o) => ({ value: o.id, label: o.label }))]}
             />
           </label>
-          {snap.outputChannels > 2 && (advanced || snap.outputPair !== 0) && (
+          {snap.outputChannels > 2 && (
             <label className="flex items-center gap-2 text-xs text-slate-400">
               Output channels
               <Select
@@ -73,8 +83,8 @@ export default function LooperSettings({ engine, snap, getLevel, onClose }: { en
 
         <MidiGroup />
 
-        <Group title="Timing">
-          <label className="flex items-center justify-between gap-2 text-xs text-slate-400">
+        <Group title="Timing" icon="metronome" tone="rose">
+          <label className="flex flex-col gap-1.5 text-xs text-slate-400">
             Quantise recordings
             <Select
               size="sm"
@@ -88,12 +98,12 @@ export default function LooperSettings({ engine, snap, getLevel, onClose }: { en
               ]}
             />
           </label>
-          {advanced && <label className="flex items-center gap-2 text-xs text-slate-400">
+          <label className="flex items-center gap-2 text-xs text-slate-400">
             Latency fix
             <Slider min={0} max={250} step={1} value={snap.latencyMs} onChange={(v) => engine.setLatencyMs(v)} className="flex-1" aria-label="Latency compensation in milliseconds" />
             <span className="w-14 tabular-nums">{snap.latencyMs} ms</span>
-          </label>}
-          {advanced && <p className="text-xs text-slate-500">Applies to microphones and audio interfaces, not to the keyboard. If new takes sound late against the loop, raise it until they line up.</p>}
+          </label>
+          <p className="text-xs text-slate-500">Applies to microphones and audio interfaces, not to the keyboard. If new takes sound late against the loop, raise it until they line up.</p>
         </Group>
       </div>
     </Modal>
@@ -150,7 +160,7 @@ function MidiGroup() {
   };
 
   return (
-    <Group title="MIDI keyboard">
+    <Group title="MIDI keyboard" icon="piano" tone="amber">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btn} onClick={() => void connect()} disabled={status === "connecting"}>
           {status === "connecting" ? "Connecting…" : status === "on" ? "Reconnect" : "Connect MIDI"}
