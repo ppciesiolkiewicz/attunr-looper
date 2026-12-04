@@ -10,7 +10,7 @@ test("malformed state is repaired; unknown controller and generator fall back to
   assert.equal(s.octave, 6);
   assert.equal(s.pads, 1);
   assert.deepEqual(s.generator, { kind: "piano", instrument: "PIANO", padNotes: [60] });
-  assert.deepEqual(clampInstrument(undefined).generator, { kind: "piano", instrument: "PIANO", padNotes: [60, 61, 62, 63, 64, 65, 66, 67] });
+  assert.deepEqual(clampInstrument(undefined).generator, { kind: "piano", instrument: "PIANO", padNotes: Array.from({ length: 16 }, (_, i) => 60 + i) });
 });
 
 test("pad arrays follow the pad count, keeping what fits", () => {
@@ -70,7 +70,7 @@ test("old saves: Scale Pianos and the keyboard become instruments with the same 
   assert.equal(m.inputs[1].volume, 0.7);
   assert.equal(m.instruments.p3.controller, "piano");
   assert.deepEqual([m.instruments.p2.controller, m.instruments.p2.root, m.instruments.p2.scale, m.instruments.p2.octave], ["scalepiano", 2, "dorian", 4]);
-  assert.deepEqual(m.instruments.p2.generator, { kind: "piano", instrument: "CELLO", padNotes: [60, 61, 62, 63, 64, 65, 66, 67] });
+  assert.deepEqual(m.instruments.p2.generator, { kind: "piano", instrument: "CELLO", padNotes: Array.from({ length: 16 }, (_, i) => 60 + i) });
   // a sampler instrument from the old page is gone: the built-in piano plays instead
   assert.equal(m.instruments.p1.generator.kind === "piano" && m.instruments.p1.generator.instrument, "PIANO");
 });

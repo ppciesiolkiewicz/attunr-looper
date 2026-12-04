@@ -439,8 +439,8 @@ export class LooperEngine {
   }
 
   /**
-   * The default Soundboard, once: an instrument that records into the last default group only (and plays to the master).
-   * Skipped when a Soundboard already exists. Not part of the history.
+   * The default Pads, once: an instrument that records into the last default group only (and plays to the master).
+   * Skipped when a Pads instrument already exists. Not part of the history.
    */
   private setupSoundboard(): void {
     try {
@@ -451,12 +451,12 @@ export class LooperEngine {
     }
     const last = this.groups[this.groups.length - 1];
     if (!last || this.mixer.list().some((i) => i.kind === "instrument" && i.sourceId && this.instruments.get(i.sourceId)?.state.controller === "soundboard")) return;
-    const id = this.addInstrumentNow({ controller: "soundboard", name: "Soundboard" });
+    const id = this.addInstrumentNow({ controller: "soundboard", name: "Pads" });
     if (id === null) return;
     this.syncPatch();
     const input = `in:${id}`;
     const others = this.patch.links.filter((l) => l.from === input && l.to.startsWith("group:") && l.to !== `group:${last.id}`);
-    if (others.length) this.do({ type: "batch", label: "Soundboard into the last group", actions: others.map((l): LooperAction => ({ type: "patch.unlink", id: l.id })) });
+    if (others.length) this.do({ type: "batch", label: "Pads into the last group", actions: others.map((l): LooperAction => ({ type: "patch.unlink", id: l.id })) });
     this.history.clear();
   }
 

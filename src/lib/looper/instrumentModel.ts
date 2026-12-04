@@ -1,14 +1,14 @@
 /**
- * Instrument inputs: a controller (what you play: Piano, Scale Piano, Soundboard) and a sound generator (what makes the sound:
+ * Instrument inputs: a controller (what you play: Piano, Scale Piano, Pads) and a sound generator (what makes the sound:
  * the built-in sampled instruments). Pure: the saved state and its repair, which note sounds, what the
  * injected voice must play, and the move from the old `extra` and `scalepiano` strips. Imports nothing outside src/lib/looper.
  */
 
 export type Controller = "piano" | "scalepiano" | "soundboard";
 export const CONTROLLERS: Controller[] = ["piano", "scalepiano", "soundboard"];
-export const CONTROLLER_NAMES: Record<Controller, string> = { piano: "Piano", scalepiano: "Scale Piano", soundboard: "Soundboard" };
+export const CONTROLLER_NAMES: Record<Controller, string> = { piano: "Piano", scalepiano: "Scale Piano", soundboard: "Pads" };
 
-/** An instrument id of the app's sound engine; `padNotes[i]` is the note pad i plays on a Soundboard. */
+/** An instrument id of the app's sound engine; `padNotes[i]` is the note pad i plays on Pads. */
 export type Generator = { kind: "piano"; instrument: string; padNotes: number[] };
 
 export interface InstrumentState {
@@ -17,7 +17,7 @@ export interface InstrumentState {
   root: number;
   scale: string;
   octave: number;
-  /** Soundboard pad count */
+  /** Pads: pad count */
   pads: number;
   generator: Generator;
 }
@@ -25,11 +25,11 @@ export interface InstrumentState {
 /** What the injected voice plays: a built-in instrument. */
 export type VoiceSpec = { kind: "piano"; instrument: string };
 
-/** Soundboard pad i plays MIDI note PAD_BASE + i */
+/** Pads: pad i plays MIDI note PAD_BASE + i */
 export const PAD_BASE = 36;
 export const MIN_PADS = 1;
 export const MAX_PADS = 32;
-export const DEFAULT_PADS = 8;
+export const DEFAULT_PADS = 16;
 const DEFAULT_INSTRUMENT = "PIANO";
 const MAX_ID = 64;
 
@@ -69,7 +69,7 @@ export function clampInstrument(raw: unknown): InstrumentState {
 
 export const DEFAULT_INSTRUMENT_STATE: InstrumentState = clampInstrument({});
 
-/** The note the voice gets for a played note: keys pass through; a Soundboard pad plays its chosen note. null = no such pad. */
+/** The note the voice gets for a played note: keys pass through; a pad plays its chosen note. null = no such pad. */
 export function soundingNote(s: InstrumentState, midi: number): number | null {
   if (s.controller !== "soundboard") return midi;
   const i = midi - PAD_BASE;

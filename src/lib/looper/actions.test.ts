@@ -381,13 +381,13 @@ test("instrument.set changes an instrument and undo puts it back", () => {
   assert.equal(s.instruments[0].generator.instrument, "FLUTE");
   applyAction(t, inv);
   assert.equal(s.instruments[0].root, 0);
-  assert.deepEqual(s.instruments[0].generator, { kind: "piano", instrument: "CELLO", padNotes: [60, 61, 62, 63, 64, 65, 66, 67] });
+  assert.deepEqual(s.instruments[0].generator, { kind: "piano", instrument: "CELLO", padNotes: Array.from({ length: 16 }, (_, i) => 60 + i) });
   assert.equal(describeAction(a, s), "Change Piano C (root, generator)");
 });
 
 test("undoing a smaller pad count brings the cut pads back", () => {
   const { s, t } = fake();
-  applyAction(t, { type: "instrument.set", id: "p1", patch: { controller: "soundboard", generator: { kind: "piano", instrument: "CELLO", padNotes: [40, 41, 42, 43, 44, 45, 46, 47] } } });
+  applyAction(t, { type: "instrument.set", id: "p1", patch: { controller: "soundboard", pads: 8, generator: { kind: "piano", instrument: "CELLO", padNotes: [40, 41, 42, 43, 44, 45, 46, 47] } } });
   const shrink: LooperAction = { type: "instrument.set", id: "p1", patch: { pads: 2 } };
   const inv = inverseOf(shrink, s)!;
   applyAction(t, shrink);

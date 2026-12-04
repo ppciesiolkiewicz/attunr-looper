@@ -31,7 +31,7 @@ test("the voice is made with the sound, and told again only when the sound chang
   p.set({ generator: { kind: "piano", instrument: "CELLO", padNotes: [] } });
   assert.deepEqual(r.specs, [{ kind: "piano", instrument: "CELLO" }]);
   const g = p.serialize().generator;
-  assert.equal(g.kind === "piano" && g.padNotes.length, 8);
+  assert.equal(g.kind === "piano" && g.padNotes.length, 16);
 });
 
 test("a Soundboard on a piano plays each pad's note; pads past the count are silent", () => {

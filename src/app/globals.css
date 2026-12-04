@@ -259,3 +259,16 @@ html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after {
 }
 .btn-metal:disabled::after { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .btn-metal::after { animation: none; opacity: 0; } }
+
+/* The looper is an instrument, not a document: dragging, holding and clicking never select text. Fields stay selectable. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}

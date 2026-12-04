@@ -147,8 +147,8 @@ export function AddInputModal({ engine, snap, onClose }: { engine: LooperEngine;
           </button>
           <button type="button" onClick={() => { engine.addInstrumentWithRig("soundboard"); onClose(); }} className="flex flex-col gap-1 rounded-xl border border-slate-700 bg-slate-900 p-4 text-left hover:border-sky-400">
             <Icon name="layout-dashboard" size={28} className="text-sky-300" />
-            <span className="text-sm font-medium text-slate-100">Soundboard</span>
-            <span className="text-xs text-slate-400">Pads played by click or by the number and letter keys. Each pad plays a note or its own sample. Comes with the piano buses.</span>
+            <span className="text-sm font-medium text-slate-100">Pads</span>
+            <span className="text-xs text-slate-400">Pads played by click or by the number and letter keys. Each pad plays a note you choose. Comes with the piano buses.</span>
           </button>
           <button type="button" onClick={() => { engine.do({ type: "sequencer.add" }); onClose(); }} className="flex flex-col gap-1 rounded-xl border border-slate-700 bg-slate-900 p-4 text-left hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-50">
             <Icon name="drum" size={28} className="text-sky-300" />
