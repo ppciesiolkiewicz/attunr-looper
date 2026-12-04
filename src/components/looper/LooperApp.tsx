@@ -280,7 +280,7 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
       {widgetMode && ready && <ConnectionLayer engine={engine} snap={snap} wrapper={pageRef} />}
       {ready && <AddFab engine={engine} snap={snap} wires={widgetMode} names={Object.fromEntries(EFFECT_KINDS.map((k) => [k, EFFECT_DEFS[k].name]))} onInput={() => setAddingInput(true)} />}
       {addingInput && <AddInputModal engine={engine} snap={snap} onClose={() => setAddingInput(false)} />}
-      <div className="pointer-events-none sticky top-0 z-[1100] flex flex-wrap items-start justify-between gap-3 px-1 py-2">
+      <div className={`pointer-events-none sticky top-0 z-[1100] flex flex-wrap items-start justify-between gap-3 py-2 ${view === "fixed" ? "mx-auto w-full max-w-[1600px] px-2 sm:px-6 lg:px-10" : "px-1"}`}>
         <div className="pointer-events-auto" data-tour="looper-metronome"><MetronomeBar engine={engine} snap={snap} ready={ready} /></div>
         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 rounded-xl border border-slate-700 bg-slate-900/95 p-1.5 shadow-lg backdrop-blur" role="toolbar" aria-label="Looper">
           {action}
@@ -303,7 +303,7 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
       {view === "canvas" ? (
         <FreeBoard engine={engine} snap={snap} controls={loopControls} openSeqs={openSeqs} onToggleSeq={toggleSeq} openPianos={openPianos} onTogglePiano={togglePiano} />
       ) : (
-        <div className="flex flex-col gap-4 px-1 pb-24 pt-1">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-2 pb-24 pt-2 sm:px-6 lg:px-10">
           {looping(false)}
           {mixer(false)}
         </div>
@@ -340,7 +340,7 @@ export default function LooperApp({ action, exit }: { action?: ReactNode; exit?:
               </ul>
             )}
             <div className="grid gap-5 sm:grid-cols-2">
-              <DeviceColumn icon="mic" title="Inputs" empty="None listed. Names appear once the browser allows the microphone." note={`Click the one your instrument is plugged into: the main input uses it. More inputs come from the round + button.${snap.devices.some((d) => isComputerMic(d.label)) ? " The computer's mic starts muted so it does not pick up the speakers: press M on its input to use it." : ""}`} onPick={(id) => void engine.chooseInput(id)} items={snap.devices.map((d) => ({ id: d.id, label: d.label, muted: isComputerMic(d.label), used: snap.inputs.some((i) => i.kind === "device" && i.deviceId === d.id) ? "used by an input" : undefined }))} />
+              <DeviceColumn icon="mic" title="Inputs" empty="None listed. Names appear once the browser allows the microphone." note={`Click the one your instrument is plugged into. The Guitar input listens on input 1 of the interface and the Vocal input on input 2; each input's channel can be changed in the mixer. More inputs come from the round + button.${snap.devices.some((d) => isComputerMic(d.label)) ? " The computer's mic starts muted so it does not pick up the speakers: press M on its input to use it." : ""}`} onPick={(id) => void engine.chooseInput(id)} items={snap.devices.map((d) => ({ id: d.id, label: d.label, muted: isComputerMic(d.label), used: snap.inputs.some((i) => i.kind === "device" && i.deviceId === d.id) ? "used by an input" : undefined }))} />
               <DeviceColumn icon="volume-2" title="Outputs" empty="The system output." note={snap.canChooseOutput ? "Click one to play through it." : "This browser plays to the system output only."} onPick={snap.canChooseOutput ? (id) => void engine.setOutputDevice(id) : undefined} items={[...(snap.canChooseOutput ? [{ id: "", label: "System default" }] : []), ...snap.outputs.filter((o) => o.id || !snap.canChooseOutput)].map((o) => ({ id: o.id, label: o.label, used: o.id === snap.outputId ? "in use" : undefined }))} />
             </div>
             <div className="flex gap-2">

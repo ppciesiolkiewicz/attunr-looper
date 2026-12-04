@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from "react";
 import Icon from "../Icon";
 import EffectsModal from "./EffectsModal";
 import LoopEditor from "./LoopEditor";
@@ -113,21 +113,21 @@ export default function LoopStage({ engine, snap, openSeqs, onToggleSeq, fill = 
   if (flow) {
     const loose = { loops: snap.channels.filter((c) => !c.groupId), seqs: snap.sequencers.filter((q) => !q.groupId) };
     return (
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-start gap-4">
         {snap.groups.map((g) => (
-          <section key={g.id} data-patch-id={`group:${g.id}`} className="flex min-w-[17.5rem] max-w-full flex-col overflow-hidden rounded-xl border-2" style={{ borderColor: `${g.colour}99`, background: `${g.colour}14` }} aria-label={`Group ${g.name}`}>
+          <section key={g.id} data-patch-id={`group:${g.id}`} className="flex max-w-full flex-col overflow-hidden rounded-xl border-2" style={{ borderColor: `${g.colour}99`, background: `${g.colour}14` }} aria-label={`Group ${g.name}`}>
             <GroupHead engine={engine} g={g} count={countOf(g.id)} running={runningIn(g.id)} onFx={() => setFxFor(g.id)} />
-            <div className="flex flex-wrap gap-2 p-2.5">
+            <div className="flex flex-wrap gap-3 p-3">
               {snap.channels.filter((c) => c.groupId === g.id).map(loopCard)}
               {snap.sequencers.filter((q) => q.groupId === g.id).map(seqCard)}
-              {countOf(g.id) === 0 && !snap.channels.some((c) => c.groupId === g.id) && <p className="w-[132px] self-center px-1 py-6 text-center text-xs text-slate-400">Empty. Move a loop here with its group menu.</p>}
+              {countOf(g.id) === 0 && !snap.channels.some((c) => c.groupId === g.id) && <p className="w-60 self-center px-1 py-6 text-center text-xs text-slate-400">Empty. Move a loop here with its group menu.</p>}
             </div>
           </section>
         ))}
         {(loose.loops.length > 0 || loose.seqs.length > 0) && (
           <section className="flex min-w-0 max-w-full flex-col overflow-hidden rounded-xl border-2 border-dashed border-slate-700 bg-slate-900/30" aria-label="Not in a group">
             <h3 className="px-3 py-2 text-xs font-medium text-slate-300">Not in a group <span className="font-normal text-slate-500">· plays to the master</span></h3>
-            <div className="flex flex-wrap gap-2 p-2.5 pt-0">
+            <div className="flex flex-wrap gap-3 p-3 pt-0">
               {loose.loops.map(loopCard)}
               {loose.seqs.map(seqCard)}
             </div>
@@ -205,8 +205,24 @@ function GroupMenu({ groups, value, name, onMove }: { groups: GroupInfo[]; value
   );
 }
 
-/** A card's place: on the 2D stage it sits at its position; in the Stacked view it flows with the others. */
-const placed = (flow: boolean, x: number, y: number) => (flow ? { width: CARD_W } : { width: CARD_W, left: `${(x / STAGE_W) * 100}%`, top: `${(y / STAGE_H) * 100}%`, transform: `translate(-50%, -${CARD_TOP}px)` });
+/** A card's place on the 2D stage. */
+const placed = (x: number, y: number) => ({ width: CARD_W, left: `${(x / STAGE_W) * 100}%`, top: `${(y / STAGE_H) * 100}%`, transform: `translate(-50%, -${CARD_TOP}px)` });
+
+/** A loop or sequencer in the Stacked view: the circle beside its name, then its controls, edged in its group's colour. */
+function FlowTile({ colour, head, title, sub, patchId, children }: { colour: string; head: ReactNode; title: ReactNode; sub: ReactNode; patchId?: string; children: ReactNode }) {
+  return (
+    <div data-patch-id={patchId} className="flex w-60 flex-col gap-2.5 rounded-xl border bg-slate-950/80 p-3 shadow-md shadow-black/30" style={{ borderColor: `color-mix(in oklab, ${colour} 40%, var(--color-slate-700))` }}>
+      <div className="flex items-center gap-3">
+        {head}
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          {title}
+          {sub}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 function LoopCircle({ engine, ch, colour, stage, ready, busy, firstTake, baseBars, onEdit, going, groups }: { engine: LooperEngine; ch: ChannelInfo; colour: string; stage: RefObject<HTMLDivElement | null>; ready: boolean; busy: boolean; firstTake: boolean; baseBars: number | null; onEdit: () => void; going: boolean; groups?: GroupInfo[] }) {
   const flow = groups !== undefined;
@@ -267,38 +283,58 @@ function LoopCircle({ engine, ch, colour, stage, ready, busy, firstTake, baseBar
       engine.do({ type: "loop.move", id: ch.id, x: ch.x + s[0], y: ch.y + s[1] });
     }
   };
-  const size = LOOP_R * 2 - 8;
+  const size = flow ? 64 : LOOP_R * 2 - 8;
+  const circle = (
+    <button type="button" onPointerDown={onPointerDown} onKeyDown={onKeyDown} onClick={(e) => (flow || e.detail === 0) && ready && !(busy && !recording) && act()} aria-label={flow ? `${label}: ${ch.name}` : `${label}: ${ch.name}. Drag to move; Alt and arrow keys move it.`} title={flow ? label : `${label} (drag to move)`} className={`relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${flow ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`} style={{ width: size, height: size, touchAction: "none" }}>
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <circle cx="50" cy="50" r={RING} fill={ch.state === "empty" ? "none" : `color-mix(in oklab, ${live} 13%, transparent)`} className="stroke-slate-800" strokeWidth="8" strokeDasharray={ch.state === "armed" ? "4 5" : undefined} />
+        {ch.state === "recording" ? (
+          <circle ref={pulse} cx="50" cy="50" r={RING} fill={`color-mix(in oklab, ${live} 33%, transparent)`} stroke={live} strokeWidth="6" style={{ transformBox: "fill-box", transformOrigin: "center" }} />
+        ) : (
+          <circle ref={arc} cx="50" cy="50" r={RING} fill="none" stroke={live} strokeWidth="8" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC} transform="rotate(-90 50 50)" opacity={ch.muted || !ch.active ? 0.3 : 1} />
+        )}
+      </svg>
+      <span ref={count} className="pointer-events-none absolute text-lg font-semibold tabular-nums" aria-hidden />
+      <span ref={iconBox} className="absolute grid place-items-center" style={{ color: live }}>
+        <Icon name={isFreeTake ? "square" : running ? "circle" : recording ? "x" : ch.state === "empty" ? "circle" : "repeat"} size={flow ? 20 : 22} fill={isFreeTake || running || ch.state === "empty"} />
+      </span>
+    </button>
+  );
+  const bar = <span ref={barEl} className="h-4 text-[11px] font-medium tabular-nums text-rose-300" style={{ display: ch.state === "recording" ? "block" : "none" }} title="Bar being recorded / bars it is heading for, and the beat" />;
+  const length = ch.state !== "recording" && ch.state !== "armed" && <LengthBadge engine={engine} ch={ch} firstTake={firstTake} baseBars={baseBars} />;
+  const name = <input value={ch.name} onChange={(e) => engine.do({ type: "loop.rename", id: ch.id, name: e.target.value })} aria-label={`Name of ${ch.name}`} className={`w-full truncate rounded border border-transparent bg-transparent px-1 font-medium text-slate-100 hover:border-slate-700 focus:border-slate-500 focus:outline-none ${flow ? "-ml-1 text-sm" : "text-center text-[11px]"}`} />;
+  const mix = (
+    <div className="flex items-center gap-1">
+      <button type="button" className={`${tbtn} ${ch.muted ? "!border-amber-400/80 !bg-amber-400/15 !text-amber-200" : ""}`} aria-pressed={ch.muted} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.mute", id: ch.id, muted: !ch.muted })} title="Mute" aria-label={`Mute ${ch.name}`}>M</button>
+      <button type="button" className={`${tbtn} ${ch.solo ? "!border-sky-400/80 !bg-sky-400/15 !text-sky-200" : ""}`} aria-pressed={ch.solo} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.solo", id: ch.id, solo: !ch.solo })} title="Solo" aria-label={`Solo ${ch.name}`}>S</button>
+      <Slider min={0} max={1} step={0.01} value={ch.volume} onChange={(v) => engine.do({ type: "loop.volume", id: ch.id, value: v })} className="min-w-0 flex-1" aria-label={`Volume of ${ch.name}`} title={`Volume ${Math.round(ch.volume * 100)}%`} size="sm" />
+    </div>
+  );
+  const buttons = (
+    <div className="flex items-center justify-between gap-1">
+      <button type="button" className={`${tbtn} flex-1 ${on ? "!border-emerald-500/70 !bg-emerald-500/15 !text-emerald-200" : ""}`} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.active", id: ch.id, on: !on })} title={on ? "Stop on the next beat" : "Play"} aria-label={on ? `Stop ${ch.name}` : `Play ${ch.name}`} aria-pressed={on}><Icon name={on ? "square" : "play"} size={11} fill /></button>
+      <button type="button" className={`${tbtn} flex-1`} disabled={ch.state === "empty" || recording} onClick={onEdit} title="Waveform and edits" aria-label={`Edit ${ch.name}`}><Icon name="activity" size={12} /></button>
+      <button type="button" className={`${tbtn} flex-1 hover:!border-rose-400/70 hover:!text-rose-200`} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.clear", id: ch.id })} title="Clear this loop" aria-label={`Clear ${ch.name}`}><Icon name="trash" size={12} /></button>
+    </div>
+  );
+  if (groups) {
+    return (
+      <FlowTile colour={colour} head={circle} title={name} sub={<>{bar}{length}</>}>
+        {mix}
+        {buttons}
+        <GroupMenu groups={groups} value={ch.groupId} name={ch.name} onMove={(to) => engine.do({ type: "loop.move", id: ch.id, ...to })} />
+      </FlowTile>
+    );
+  }
   return (
-    <div className={`${card} ${flow ? "relative" : "absolute"}`} style={placed(flow, ch.x, ch.y)}>
-      <button type="button" onPointerDown={onPointerDown} onKeyDown={onKeyDown} onClick={(e) => (flow || e.detail === 0) && ready && !(busy && !recording) && act()} aria-label={flow ? `${label}: ${ch.name}` : `${label}: ${ch.name}. Drag to move; Alt and arrow keys move it.`} title={flow ? label : `${label} (drag to move)`} className={`relative grid place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${flow ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`} style={{ width: size, height: size, touchAction: "none" }}>
-        <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
-          <circle cx="50" cy="50" r={RING} fill={ch.state === "empty" ? "none" : `color-mix(in oklab, ${live} 13%, transparent)`} className="stroke-slate-800" strokeWidth="8" strokeDasharray={ch.state === "armed" ? "4 5" : undefined} />
-          {ch.state === "recording" ? (
-            <circle ref={pulse} cx="50" cy="50" r={RING} fill={`color-mix(in oklab, ${live} 33%, transparent)`} stroke={live} strokeWidth="6" style={{ transformBox: "fill-box", transformOrigin: "center" }} />
-          ) : (
-            <circle ref={arc} cx="50" cy="50" r={RING} fill="none" stroke={live} strokeWidth="8" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC} transform="rotate(-90 50 50)" opacity={ch.muted || !ch.active ? 0.3 : 1} />
-          )}
-        </svg>
-        <span ref={count} className="pointer-events-none absolute text-lg font-semibold tabular-nums" aria-hidden />
-        <span ref={iconBox} className="absolute grid place-items-center" style={{ color: live }}>
-          <Icon name={isFreeTake ? "square" : running ? "circle" : recording ? "x" : ch.state === "empty" ? "circle" : "repeat"} size={22} fill={isFreeTake || running || ch.state === "empty"} />
-        </span>
-      </button>
-      <span ref={barEl} className="h-4 text-[11px] font-medium tabular-nums text-rose-300" style={{ display: ch.state === "recording" ? "block" : "none" }} title="Bar being recorded / bars it is heading for, and the beat" />
-      {ch.state !== "recording" && ch.state !== "armed" && <LengthBadge engine={engine} ch={ch} firstTake={firstTake} baseBars={baseBars} />}
-      <input value={ch.name} onChange={(e) => engine.do({ type: "loop.rename", id: ch.id, name: e.target.value })} aria-label={`Name of ${ch.name}`} className="w-full truncate rounded border border-transparent bg-transparent px-1 text-center text-[11px] font-medium text-slate-200 hover:border-slate-700 focus:border-slate-500 focus:outline-none" />
+    <div className={`${card} absolute`} style={placed(ch.x, ch.y)}>
+      {circle}
+      {bar}
+      {length}
+      {name}
       <div className={controlsBox}>
-        <div className="flex items-center gap-1">
-          <button type="button" className={`${tbtn} ${ch.muted ? "!border-amber-400/80 !bg-amber-400/15 !text-amber-200" : ""}`} aria-pressed={ch.muted} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.mute", id: ch.id, muted: !ch.muted })} title="Mute" aria-label={`Mute ${ch.name}`}>M</button>
-          <button type="button" className={`${tbtn} ${ch.solo ? "!border-sky-400/80 !bg-sky-400/15 !text-sky-200" : ""}`} aria-pressed={ch.solo} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.solo", id: ch.id, solo: !ch.solo })} title="Solo" aria-label={`Solo ${ch.name}`}>S</button>
-          <Slider min={0} max={1} step={0.01} value={ch.volume} onChange={(v) => engine.do({ type: "loop.volume", id: ch.id, value: v })} className="min-w-0 flex-1" aria-label={`Volume of ${ch.name}`} title={`Volume ${Math.round(ch.volume * 100)}%`} size="sm" />
-        </div>
-        <div className="flex items-center justify-between gap-1">
-          <button type="button" className={`${tbtn} flex-1 ${on ? "!border-emerald-500/70 !bg-emerald-500/15 !text-emerald-200" : ""}`} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.active", id: ch.id, on: !on })} title={on ? "Stop on the next beat" : "Play"} aria-label={on ? `Stop ${ch.name}` : `Play ${ch.name}`} aria-pressed={on}><Icon name={on ? "square" : "play"} size={11} fill /></button>
-          <button type="button" className={`${tbtn} flex-1`} disabled={ch.state === "empty" || recording} onClick={onEdit} title="Waveform and edits" aria-label={`Edit ${ch.name}`}><Icon name="activity" size={12} /></button>
-          <button type="button" className={`${tbtn} flex-1 hover:!border-rose-400/70 hover:!text-rose-200`} disabled={ch.state === "empty"} onClick={() => engine.do({ type: "loop.clear", id: ch.id })} title="Clear this loop" aria-label={`Clear ${ch.name}`}><Icon name="trash" size={12} /></button>
-        </div>
-        {groups && <GroupMenu groups={groups} value={ch.groupId} name={ch.name} onMove={(to) => engine.do({ type: "loop.move", id: ch.id, ...to })} />}
+        {mix}
+        {buttons}
       </div>
     </div>
   );
@@ -333,30 +369,47 @@ function SeqCircle({ engine, q, strip, colour, stage, open, onOpen, patchId = fa
       engine.do({ type: "sequencer.move", id: q.id, x: q.x + s[0], y: q.y + s[1] });
     }
   };
-  const size = LOOP_R * 2 - 8;
+  const size = flow ? 64 : LOOP_R * 2 - 8;
   const ring = q.running ? "var(--color-emerald-400)" : colour;
+  const circle = (
+    <button type="button" onPointerDown={onPointerDown} onKeyDown={onKeyDown} onClick={(e) => (flow || e.detail === 0) && toggle()} aria-pressed={on} aria-label={flow ? `${on ? "Stop" : "Play"} ${q.name} on the next beat` : `${on ? "Stop" : "Play"} ${q.name} on the next beat. Drag to move; Alt and arrow keys move it.`} title={flow ? `${on ? "Stop" : "Play"} on the next beat` : `${on ? "Stop" : "Play"} on the next beat (drag to move)`} className={`relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${flow ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`} style={{ width: size, height: size, touchAction: "none" }}>
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <rect x="14" y="14" width="72" height="72" rx="20" fill={q.running ? `color-mix(in oklab, ${ring} 13%, transparent)` : "none"} className="stroke-slate-800" strokeWidth="8" />
+        <circle ref={arc} cx="50" cy="50" r={RING} fill="none" stroke={ring} strokeWidth="8" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC} transform="rotate(-90 50 50)" opacity={q.running ? 1 : q.playing ? 0.6 : 0.3} />
+      </svg>
+      <span className="absolute grid place-items-center" style={{ color: ring }}><Icon name={q.instrumentId === "drone" ? "audio-lines" : "drum"} size={flow ? 20 : 24} /></span>
+    </button>
+  );
+  const name = <span className={`w-full truncate font-medium text-slate-100 ${flow ? "text-sm" : "text-center text-[11px]"}`} title={q.name}>{q.name}{!flow && q.instrumentId === "drone" && <span className="font-normal text-slate-400"> · {droneName(q.drone)}</span>}</span>;
+  const sub = <span className="text-[11px] text-slate-400">{q.instrumentId === "drone" ? `Drone · ${droneName(q.drone)}` : "Sequencer"}</span>;
+  const mix = strip && (
+    <div className="flex items-center gap-1">
+      <button type="button" className={`${tbtn} ${strip.muted ? "!border-amber-400/80 !bg-amber-400/15 !text-amber-200" : ""}`} aria-pressed={strip.muted} onClick={() => engine.do({ type: "input.set", id: strip.id, patch: { muted: !strip.muted } })} title="Mute" aria-label={`Mute ${q.name}`}>M</button>
+      <Slider min={0} max={1} step={0.01} value={Math.min(1, strip.volume)} onChange={(v) => engine.do({ type: "input.set", id: strip.id, patch: { volume: v } })} className="min-w-0 flex-1" aria-label={`Volume of ${q.name}`} title={`Volume ${Math.round(strip.volume * 100)}%`} size="sm" />
+    </div>
+  );
+  const buttons = (
+    <div className="flex items-center justify-between gap-1">
+      <button type="button" className={`${tbtn} flex-1 ${on ? "!border-emerald-500/70 !text-emerald-200" : ""}`} onClick={toggle} aria-pressed={on} title={on ? "Stop on the next beat" : "Play"} aria-label={on ? `Stop ${q.name}` : `Play ${q.name}`}><Icon name={on ? "square" : "play"} size={11} fill /></button>
+      <button type="button" className={`${tbtn} flex-1 ${open ? "!border-sky-400 !text-sky-200" : ""}`} onClick={onOpen} aria-pressed={open} title={q.instrumentId === "drone" ? "Open the drone settings" : "Open the step grid"} aria-label={`Open the ${q.instrumentId === "drone" ? "settings" : "step grid"} of ${q.name}`}><Icon name="sliders-horizontal" size={12} /></button>
+    </div>
+  );
+  if (groups) {
+    return (
+      <FlowTile colour={colour} head={circle} title={name} sub={sub} patchId={patchId ? `seq:${q.id}` : undefined}>
+        {mix}
+        {buttons}
+        <GroupMenu groups={groups} value={q.groupId} name={q.name} onMove={(to) => engine.do({ type: "sequencer.move", id: q.id, ...to })} />
+      </FlowTile>
+    );
+  }
   return (
-    <div data-patch-id={patchId ? `seq:${q.id}` : undefined} className={`${card} ${flow ? "relative" : "absolute"}`} style={placed(flow, q.x, q.y)}>
-      <button type="button" onPointerDown={onPointerDown} onKeyDown={onKeyDown} onClick={(e) => (flow || e.detail === 0) && toggle()} aria-pressed={on} aria-label={flow ? `${on ? "Stop" : "Play"} ${q.name} on the next beat` : `${on ? "Stop" : "Play"} ${q.name} on the next beat. Drag to move; Alt and arrow keys move it.`} title={flow ? `${on ? "Stop" : "Play"} on the next beat` : `${on ? "Stop" : "Play"} on the next beat (drag to move)`} className={`relative grid place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${flow ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`} style={{ width: size, height: size, touchAction: "none" }}>
-        <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
-          <rect x="14" y="14" width="72" height="72" rx="20" fill={q.running ? `color-mix(in oklab, ${ring} 13%, transparent)` : "none"} className="stroke-slate-800" strokeWidth="8" />
-          <circle ref={arc} cx="50" cy="50" r={RING} fill="none" stroke={ring} strokeWidth="8" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC} transform="rotate(-90 50 50)" opacity={q.running ? 1 : q.playing ? 0.6 : 0.3} />
-        </svg>
-        <span className="absolute grid place-items-center" style={{ color: ring }}><Icon name={q.instrumentId === "drone" ? "audio-lines" : "drum"} size={24} /></span>
-      </button>
-      <span className="w-full truncate text-center text-[11px] font-medium text-slate-200" title={q.name}>{q.name}{q.instrumentId === "drone" && <span className="font-normal text-slate-400"> · {droneName(q.drone)}</span>}</span>
+    <div data-patch-id={patchId ? `seq:${q.id}` : undefined} className={`${card} absolute`} style={placed(q.x, q.y)}>
+      {circle}
+      {name}
       <div className={controlsBox}>
-        {strip && (
-          <div className="flex items-center gap-1">
-            <button type="button" className={`${tbtn} ${strip.muted ? "!border-amber-400/80 !bg-amber-400/15 !text-amber-200" : ""}`} aria-pressed={strip.muted} onClick={() => engine.do({ type: "input.set", id: strip.id, patch: { muted: !strip.muted } })} title="Mute" aria-label={`Mute ${q.name}`}>M</button>
-            <Slider min={0} max={1} step={0.01} value={Math.min(1, strip.volume)} onChange={(v) => engine.do({ type: "input.set", id: strip.id, patch: { volume: v } })} className="min-w-0 flex-1" aria-label={`Volume of ${q.name}`} title={`Volume ${Math.round(strip.volume * 100)}%`} size="sm" />
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-1">
-        <button type="button" className={`${tbtn} flex-1 ${on ? "!border-emerald-500/70 !text-emerald-200" : ""}`} onClick={toggle} aria-pressed={on} title={on ? "Stop on the next beat" : "Play"} aria-label={on ? `Stop ${q.name}` : `Play ${q.name}`}><Icon name={on ? "square" : "play"} size={11} fill /></button>
-        <button type="button" className={`${tbtn} flex-1 ${open ? "!border-sky-400 !text-sky-200" : ""}`} onClick={onOpen} aria-pressed={open} title={q.instrumentId === "drone" ? "Open the drone settings" : "Open the step grid"} aria-label={`Open the ${q.instrumentId === "drone" ? "settings" : "step grid"} of ${q.name}`}><Icon name="sliders-horizontal" size={12} /></button>
-        </div>
-        {groups && <GroupMenu groups={groups} value={q.groupId} name={q.name} onMove={(to) => engine.do({ type: "sequencer.move", id: q.id, ...to })} />}
+        {mix}
+        {buttons}
       </div>
     </div>
   );
