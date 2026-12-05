@@ -142,7 +142,7 @@ New loops may be 2^n times longer or shorter than any other loop. Not built yet.
 
 The looper page has no site navigation. The top row holds the metronome on the left and, on the right, one toolbar panel: Beta and the tour button; New project, Undo, Redo, History and Macros; then the view button, the settings cog and the theme (with an x when the host page passes `exit`). Thin dividers separate the three groups. Every control shows at once: there are no view levels. The page has the same side gutters as the other pages. On a phone the top row wraps and the tempo slider hides (the number box stays), so the page never scrolls sideways. The home page lists every tool as a card with a piano underneath.
 
-Page help (`PageHelp` from `src/features/guide`, `pageId` `looper`) sits first in the toolbar: the tour button (steps in `src/features/guide/tours/looper.ts`, targets are `data-tour` attributes: `looper-stage`, `looper-metronome`, `looper-add`, `looper-settings`, `looper-view`).
+Page help (`PageHelp` from `src/features/guide`, `pageId` `looper`) sits first in the toolbar: the tour button (steps in `src/features/guide/tours/looper.ts`, targets are `data-tour` attributes: `looper-stage`, `looper-loop-controls`, `looper-metronome`, `looper-mixer` (Stacked view only), `looper-add`, `looper-history` (Undo, Redo and History), `looper-macros`, `looper-new`, `looper-settings`, `looper-view`).
 
 Looper settings is a modal of colour-coded sections, two columns wide where there is room: Inputs (sky), Level (emerald), Output (violet, full width), MIDI keyboard (amber) and Timing (rose).
 

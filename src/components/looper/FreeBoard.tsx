@@ -130,7 +130,7 @@ export default function FreeBoard({ engine, snap, controls, openSeqs, onToggleSe
       title: title("repeat", "Looping"),
       node: (
         <section className="flex h-full flex-col gap-1.5 overflow-hidden" aria-label="Looping" data-patch-id="looping" data-tour="looper-stage">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-tour="looper-loop-controls">
             {controls}
           </div>
           <LoopStage engine={engine} snap={snap} openSeqs={openSeqs} onToggleSeq={onToggleSeq} fill patchSeq pins={false} />

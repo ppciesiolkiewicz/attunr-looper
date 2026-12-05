@@ -311,7 +311,7 @@ export default function Mixer({ engine, snap, openSeqs, onToggleSequencer, openP
   const { inputs, devices } = snap;
   const [sections, toggleSection] = useSections();
   return (
-    <section className={`flex flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/40 p-1.5 ${fill ? "h-full overflow-auto" : ""}`} aria-label="Input mixer">
+    <section className={`flex flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/40 p-1.5 ${fill ? "h-full overflow-auto" : ""}`} aria-label="Input mixer" data-tour="looper-mixer">
       <div className="flex items-center gap-2">
         <h2 className="flex items-center gap-1.5 px-1 text-sm font-medium text-slate-100"><Icon name="sliders-horizontal" className="text-slate-400" />Mixer</h2>
         {onAlign && (
